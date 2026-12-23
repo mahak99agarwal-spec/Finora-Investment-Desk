@@ -4,6 +4,7 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 import yfinance as yf
 
@@ -17,6 +18,28 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+# <-- Paste the CSS block right here (before any sidebar/body elements)
+st.markdown(
+    """
+    <style>
+    [data-testid="stExpandSidebarButton"],
+    [data-testid="collapsedControl"] {
+        background-color: #0B2545 !important;
+        color: #FFFFFF !important;
+        border-radius: 6px !important;
+        padding: 4px !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+    [data-testid="stExpandSidebarButton"] svg,
+    [data-testid="collapsedControl"] svg {
+        color: #FFFFFF !important;
+        fill: #FFFFFF !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 st.markdown(
     """
     <style>
@@ -24,54 +47,92 @@ st.markdown(
       html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
       .stApp {
         background:
-          radial-gradient(circle at 8% 0%, rgba(129,72,36,.28), transparent 30%),
-          radial-gradient(circle at 90% 10%, rgba(28,112,91,.16), transparent 25%),
-          #17130f;
-        color: #f5eee5;
+          radial-gradient(circle at 8% 0%, rgba(46,112,190,.13), transparent 32%),
+          radial-gradient(circle at 92% 8%, rgba(32,184,220,.10), transparent 28%),
+          #eef2f7;
+        color: #142746;
       }
-      [data-testid="stSidebar"] { background: #211a15; border-right: 1px solid #443126; }
-      [data-testid="stHeader"] { background: rgba(23,19,15,.85); }
-      h1, h2, h3 { color: #fff5e9 !important; }
-      p, label, .stMarkdown { color: #e7d9c9; }
+      [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #071b43, #0b2b5c);
+        border-right: 1px solid #234879;
+      }
+      [data-testid="stSidebar"] * { color: #f3f7ff !important; }
+      [data-testid="stHeader"] { background: rgba(238,242,247,.92); }
+      h1, h2, h3 { color: #102a55 !important; }
+      p, label, .stMarkdown { color: #354b69; }
       div[data-testid="stMetric"] {
-        background: linear-gradient(145deg, #30241c, #211a15);
-        border: 1px solid #59402e; border-radius: 14px; padding: 14px;
+        background: linear-gradient(145deg, #ffffff, #e7eef8);
+        border: 1px solid #c9d7e9; border-radius: 16px; padding: 14px;
+        box-shadow: 0 5px 18px rgba(13,39,78,.06);
       }
-      div[data-testid="stMetricLabel"] { color: #cbb8a4; }
-      div[data-testid="stMetricValue"] { color: #fff5e9; }
+      div[data-testid="stMetricLabel"] { color: #60738f; }
+      div[data-testid="stMetricValue"] { color: #102a55; }
+      /* Fix for ALL metric delta bars (10, 15 min, ₹100,000.00, etc.) */
+      div[data-testid="stMetricDelta"] {
+        background-color: #0b4f6c !important;
+        border-radius: 999px !important;
+        padding: 4px 10px !important;
+      }
+      div[data-testid="stMetricDelta"] > div,
+      div[data-testid="stMetricDelta"] svg,
+      div[data-testid="stMetricDelta"] p {
+        color: #ffffff !important;
+        fill: #ffffff !important;
+      }
       .hero {
         padding: 22px 24px; border-radius: 18px; margin-bottom: 18px;
-        background: linear-gradient(110deg, #4b2d1d, #2c2119 58%, #173c32);
-        border: 1px solid #6b4931;
+        background: linear-gradient(112deg, #071b43, #123d78 62%, #087da4);
+        border: 1px solid #2e659c;
+        box-shadow: 0 10px 28px rgba(8,34,76,.14);
       }
-      .hero p { margin-bottom: 0; color: #d9c6b3; }
-      .small-note { color: #bca995; font-size: 12px; }
-      div.stButton > button {
-        background: linear-gradient(90deg, #d4773f, #ee9a55);
-        color: #1b130e; border: 0; border-radius: 10px; font-weight: 700;
+      .hero h2 { color: #ffffff !important; }
+      .hero p { margin-bottom: 0; color: #d7e8fb; }
+      .small-note { color: #71829a; font-size: 12px; }
+      div.stButton > button, div[data-testid="stFormSubmitButton"] > button {
+        background: linear-gradient(90deg, #087da4, #20b8dc);
+        color: #ffffff; border: 0; border-radius: 10px; font-weight: 700;
+        box-shadow: 0 4px 12px rgba(8,125,164,.18);
       }
-      div.stButton > button:hover { border: 1px solid #f5c18e; color: #1b130e; }
-      .stTabs [data-baseweb="tab"] { color: #e7d9c9; }
-      .stTabs [aria-selected="true"] { color: #f0a66c !important; }
+      div.stButton > button:hover, div[data-testid="stFormSubmitButton"] > button:hover {
+        background: linear-gradient(90deg, #075d86, #159fc4);
+        color: #ffffff; border: 1px solid #72d9ed;
+      }
+      .stTabs [data-baseweb="tab"] { color: #354b69; }
+      .stTabs [aria-selected="true"] { color: #087da4 !important; }
       div[data-baseweb="select"] > div, input, textarea {
-        background-color: #2b211a !important; color: #fff5e9 !important;
+        background-color: #ffffff !important; color: #142746 !important;
+        border-color: #c7d5e7 !important;
       }
-      hr { border-color: #493528; }
+      [data-testid="stDataFrame"] { border: 1px solid #c9d7e9; border-radius: 12px; }
+      hr { border-color: #cbd7e6; }
+      /* Fix for st.info / alert box readability */
+      [data-testid="stAlert"] {
+        border-radius: 12px;
+        background-color: #123d78 !important;
+      }
+      [data-testid="stAlert"] p,
+      [data-testid="stAlert"] div {
+        color: #ffffff !important;
+      }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-GREEN = "#56c6a4"
-ORANGE = "#e58a4c"
-RED = "#ed7770"
+NAVY = "#0b2b5c"
+BLUE = "#1769aa"
+CYAN = "#20b8dc"
+GREEN = "#20a889"
+ORANGE = "#4b86c6"
+RED = "#d95768"
 PLOT_LAYOUT = dict(
     paper_bgcolor="rgba(0,0,0,0)",
-    plot_bgcolor="rgba(0,0,0,0)",
-    font_color="#eadccd",
+    plot_bgcolor="rgba(255,255,255,0)",
+    font_color="#203b60",
+    colorway=[CYAN, BLUE, GREEN, "#7796c5", "#59c5d9", "#d95768"],
     margin=dict(l=15, r=15, t=35, b=15),
-    xaxis=dict(gridcolor="#49382c", zerolinecolor="#49382c"),
-    yaxis=dict(gridcolor="#49382c", zerolinecolor="#49382c"),
+    xaxis=dict(gridcolor="#d8e2ef", zerolinecolor="#c4d2e3"),
+    yaxis=dict(gridcolor="#d8e2ef", zerolinecolor="#c4d2e3"),
 )
 
 def money(value):
@@ -209,7 +270,7 @@ elif page == "SIP calculator":
             names=["Invested amount", "Estimated gains"],
             values=[invested, gain],
             hole=.62,
-            color_discrete_sequence=[ORANGE, GREEN],
+            color_discrete_sequence=[BLUE, CYAN],
         )
         st.plotly_chart(chart_style(fig, 300), use_container_width=True)
     st.caption("Assumes the monthly contribution is made at the beginning of each month and a constant monthly return.")
@@ -233,7 +294,80 @@ elif page == "Compound interest / FD":
     x, y = st.columns(2)
     x.metric("Maturity value", money(maturity))
     y.metric("Interest earned", money(interest))
-    st.bar_chart(pd.DataFrame({"Amount": [principal, interest]}, index=["Principal", "Interest"]), color=ORANGE)
+
+    num_steps = max(1, math.ceil(tenure))
+    rows = []
+    for step in range(1, num_steps + 1):
+        t = min(float(step), float(tenure))
+        if mode == "Compound interest":
+            total = principal * (1 + rate / (100 * frequency)) ** (frequency * t)
+        else:
+            total = principal * (1 + rate * t / 100)
+        step_interest = max(0.0, total - principal)
+        rows.append({
+            "Period": f"{t:g} yr" if t % 1 else f"Year {int(t)}",
+            "Principal": principal,
+            "Interest": step_interest,
+            "Total": total,
+        })
+    schedule_df = pd.DataFrame(rows)
+
+    fig_growth = go.Figure()
+    fig_growth.add_trace(go.Bar(
+        name="Principal",
+        x=schedule_df["Period"],
+        y=schedule_df["Principal"],
+        marker_color=BLUE,
+        hovertemplate="Principal: ₹%{y:,.2f}<extra></extra>",
+    ))
+    fig_growth.add_trace(go.Bar(
+        name="Interest earned",
+        x=schedule_df["Period"],
+        y=schedule_df["Interest"],
+        marker_color=GREEN,
+        text=[f"₹{v:,.0f}" for v in schedule_df["Total"]],
+        textposition="outside",
+        hovertemplate="Interest: ₹%{y:,.2f}<extra></extra>",
+    ))
+    fig_growth.update_layout(
+        barmode="stack",
+        title="Year-by-year growth",
+        yaxis_tickprefix="₹",
+        hovermode="x unified",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+
+    fig_donut = go.Figure(data=[go.Pie(
+        labels=["Principal", "Interest earned"],
+        values=[principal, max(0.0, interest)],
+        hole=0.62,
+        marker_colors=[BLUE, GREEN],
+        textinfo="percent",
+        hovertemplate="%{label}: ₹%{value:,.2f} (%{percent})<extra></extra>",
+    )])
+    fig_donut.update_layout(
+        title="Final split",
+        annotations=[dict(text=f"₹{maturity:,.0f}", x=0.5, y=0.5, font_size=16, showarrow=False)],
+        legend=dict(orientation="h", yanchor="bottom", y=-0.18, xanchor="center", x=0.5),
+    )
+
+    col_chart, col_donut = st.columns([2, 1])
+    with col_chart:
+        st.plotly_chart(chart_style(fig_growth, height=340), use_container_width=True)
+    with col_donut:
+        st.plotly_chart(chart_style(fig_donut, height=340), use_container_width=True)
+
+    with st.expander("View schedule breakdown"):
+        st.dataframe(
+            schedule_df.style.format({
+                "Principal": "₹{:,.2f}",
+                "Interest": "₹{:,.2f}",
+                "Total": "₹{:,.2f}",
+            }),
+            use_container_width=True,
+            hide_index=True,
+        )
+
     st.caption("Before-tax estimate. Actual bank FD terms, payout options and tax treatment may differ.")
 
 # ------------------------------------------------------------
